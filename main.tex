@@ -1,0 +1,243 @@
+\documentclass[aspectratio=169]{beamer}
+\usepackage{graphicx}
+\usepackage{animate}
+\usepackage{xcolor}
+\usepackage{listings}
+
+\definecolor{PrismBlue}{HTML}{1F4E79}
+\definecolor{SoftBlue}{HTML}{EAF2FF}
+\definecolor{CodeBG}{HTML}{F5F8FF}
+
+\setbeamercolor{background canvas}{bg=white}
+\setbeamercolor{normal text}{fg=black,bg=white}
+\setbeamercolor{title}{fg=PrismBlue}
+\setbeamercolor{frametitle}{fg=white,bg=PrismBlue}
+\setbeamercolor{block title}{fg=white,bg=PrismBlue}
+\setbeamercolor{block body}{fg=black,bg=SoftBlue}
+\setbeamercolor{itemize item}{fg=PrismBlue}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+
+\lstset{
+  basicstyle=\ttfamily\scriptsize,
+  backgroundcolor=\color{CodeBG},
+  frame=single,
+  rulecolor=\color{PrismBlue},
+  breaklines=true
+}
+
+\title{Guide to Beamer and GIF-like PDF Animations}
+\date{}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Introduction}
+\begin{block}{Goal}
+Build a small Beamer slide deck and place a GIF-like animation inside the PDF.
+\end{block}
+
+\begin{block}{What you need}
+\begin{itemize}
+  \item A LaTeX installation with Beamer and the \texttt{animate} package.
+  \item A PDF viewer that supports animation, such as Adobe Reader or Okular.
+  \item Optional: ImageMagick if your starting point is a GIF file.
+\end{itemize}
+\end{block}
+
+\begin{block}{Important idea}
+PDF files do not embed GIFs directly. Instead, you convert the GIF into numbered image frames and play them with \texttt{animategraphics}.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Smallest Useful Beamer File}
+\begin{block}{Start with one file}
+{\scriptsize\ttfamily
+\textbackslash documentclass\{beamer\}\par
+\textbackslash title\{My First Beamer Deck\}\par
+\textbackslash author\{Your Name\}\par
+\textbackslash date\{\textbackslash today\}\par
+\textbackslash begin\{document\}\par
+\textbackslash begin\{frame\}\par
+\hspace*{1em}\textbackslash titlepage\par
+\textbackslash end\{frame\}\par
+\textbackslash begin\{frame\}\{First content slide\}\par
+\hspace*{1em}Hello from Beamer.\par
+\textbackslash end\{frame\}\par
+\textbackslash end\{document\}\par
+}
+\end{block}
+
+\begin{block}{Why this is enough}
+\begin{itemize}
+  \item Beamer turns each \texttt{frame} into one slide.
+  \item Once this builds, you can add colors, blocks, images, and animation.
+\end{itemize}
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{How to Build the PDF}
+\begin{block}{Command}
+\begin{lstlisting}
+latexmk -pdf main.tex
+\end{lstlisting}
+\end{block}
+
+\begin{block}{Typical workflow}
+\begin{enumerate}
+  \item Edit \texttt{main.tex}.
+  \item Run \texttt{latexmk -pdf main.tex}.
+  \item Open \texttt{main.pdf} and repeat.
+\end{enumerate}
+\end{block}
+
+\begin{block}{If the build fails}
+\begin{itemize}
+  \item Missing \texttt{.sty} or \texttt{.cls} files usually mean your TeX install is incomplete.
+  \item Read the first LaTeX error in the log, not the last one.
+\end{itemize}
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Step 1: Turn the GIF into Frames}
+\begin{block}{Convert the GIF to numbered PNG files}
+\begin{lstlisting}
+magick convert -coalesce something.gif something-%04d.png
+\end{lstlisting}
+\end{block}
+
+\begin{block}{What this does}
+\begin{itemize}
+  \item \texttt{-coalesce} expands the GIF into full frames.
+  \item \texttt{\%04d} gives names like \texttt{0000}, \texttt{0001}, \texttt{0002}.
+  \item Matching filenames make the animation command much easier later.
+\end{itemize}
+\end{block}
+
+\begin{block}{Quick check}
+\begin{lstlisting}
+magick identify something.gif | wc -l
+# 17 frames means the last frame number is 0016
+\end{lstlisting}
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Step 2: Find the Playback Speed}
+\begin{block}{Read the delay stored in the GIF}
+\begin{lstlisting}
+magick identify -verbose something.gif | grep 'Delay'
+# Example: Delay: 10x100
+\end{lstlisting}
+\end{block}
+
+\begin{block}{How to convert delay to frames per second}
+If the delay is \texttt{10x100}, that means 10 hundredths of a second per frame.
+So the frame rate is \texttt{100 / 10 = 10 fps}.
+\end{block}
+
+\begin{block}{Why this matters}
+If your frame rate is too high or too low, the PDF animation will look faster or slower than the original GIF.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Step 3: Add the Animation to Beamer}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.58\textwidth}
+\begin{block}{Generic Beamer command}
+\begin{lstlisting}
+\animategraphics[autoplay,loop,width=\linewidth]
+{10}{something-}{0000}{0016}
+\end{lstlisting}
+\end{block}
+
+\begin{block}{How to read it}
+\begin{itemize}
+  \item \texttt{10} is the frame rate.
+  \item \texttt{something-} is the filename prefix.
+  \item \texttt{0000} is the first frame.
+  \item \texttt{0016} is the last frame.
+  \item \texttt{autoplay} starts immediately and \texttt{loop} repeats forever.
+\end{itemize}
+\end{block}
+\end{column}
+
+\begin{column}{0.40\textwidth}
+\textcolor{PrismBlue}{\textbf{Orbital Dance Demo}}
+\vspace{0.35em}
+
+\centering
+\IfFileExists{frames/orbital_dance_0001.png}{%
+  \animategraphics[autoplay,loop,width=\linewidth]{12}{frames/orbital_dance_}{0001}{0096}
+}{%
+  \fcolorbox{PrismBlue}{white}{%
+    \parbox{0.90\linewidth}{\centering
+      Put numbered PNG frames in the
+      \texttt{frames/} folder, then point
+      \texttt{animategraphics} at them.
+    }
+  }
+}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Project Sample Files}
+\begin{block}{Files used in this project}
+\begin{lstlisting}
+mk_orbital_gif.py
+orbital_dance.gif
+frames/orbital_dance_0001.png
+...
+frames/orbital_dance_0096.png
+\end{lstlisting}
+\end{block}
+
+\begin{block}{How the sample was generated}
+\begin{lstlisting}
+python3 mk_orbital_gif.py
+\end{lstlisting}
+\end{block}
+
+\begin{block}{Project notes}
+\url{https://github.com/Haayhur/beamer_guide}\par
+Preview the GIF directly, but use the numbered PNG sequence in Beamer.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{How the Sample Is Embedded}
+\begin{block}{Exact line used in this deck}
+\begin{lstlisting}
+\animategraphics[autoplay,loop,width=\linewidth]
+{12}{frames/orbital_dance_}{0001}{0096}
+\end{lstlisting}
+\end{block}
+
+\begin{block}{How it connects to the files}
+\begin{itemize}
+  \item \texttt{12} plays the sample at 12 frames per second.
+  \item \texttt{frames/orbital\_dance\_} matches files like \texttt{orbital\_dance\_0001.png}.
+  \item \texttt{0001} and \texttt{0096} tell Beamer the first and last frame.
+\end{itemize}
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Common Pitfalls}
+\begin{block}{Checklist}
+\begin{itemize}
+  \item Forgetting \texttt{-coalesce}, which can produce incomplete frames.
+  \item Mixing frame sizes. Every PNG should have the same width and height.
+  \item Using the wrong number padding, for example \texttt{1} instead of \texttt{0001}.
+  \item Setting the last frame incorrectly. If there are \texttt{N} frames starting at \texttt{0000}, the last frame is \texttt{N-1}.
+  \item Testing in a PDF viewer that does not support animation.
+\end{itemize}
+\end{block}
+
+\begin{block}{A practical habit}
+Build the static slide first, add the PNG sequence next, and add \texttt{animategraphics} last.
+\end{block}
+\end{frame}
+
+\end{document}
